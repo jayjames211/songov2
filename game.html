@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SONGHO - Jeu</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: linear-gradient(135deg, #0a0a2a 0%, #1a1a3a 50%, #0a0a2a 100%);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 20% 40%, rgba(255,215,0,0.08) 2px, transparent 2px);
+            background-size: 50px 50px;
+            pointer-events: none;
+        }
+        .game-container {
+            max-width: 1200px;
+            width: 100%;
+            background: linear-gradient(145deg, rgba(30,40,60,0.95), rgba(20,30,50,0.95));
+            border-radius: 50px;
+            border: 1px solid rgba(255,215,0,0.5);
+            box-shadow: 0 30px 50px rgba(0,0,0,0.5);
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+        .header {
+            background: linear-gradient(135deg, #1a2a3a, #0f1a22);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #FFD700;
+        }
+        .title { font-size: 1.8rem; font-weight: bold; background: linear-gradient(135deg, #FFD700, #FFA500); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 4px; }
+        .code-box { background: rgba(0,0,0,0.5); padding: 8px 20px; border-radius: 40px; border: 1px solid #FFD700; text-align: center; }
+        .code-label { font-size: 0.6rem; color: #FFD700; text-transform: uppercase; }
+        .code-value { font-size: 1.2rem; font-weight: bold; font-family: monospace; color: #FFD700; letter-spacing: 2px; }
+        .players-section { display: flex; justify-content: space-between; gap: 30px; padding: 25px 30px; background: rgba(0,0,0,0.2); }
+        .player-card { flex: 1; background: linear-gradient(145deg, #1e2f3c, #0f1a22); border-radius: 30px; padding: 20px; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.3); border-bottom: 4px solid #FFD700; transition: all 0.3s ease; }
+        .player-card.active { transform: translateY(-5px); border-bottom-color: #FF6600; background: linear-gradient(145deg, #2a3f4c, #1a2a3a); }
+        .player-name { font-size: 1rem; color: #FFD700; text-transform: uppercase; letter-spacing: 2px; }
+        .player-score { font-size: 2.5rem; font-weight: bold; color: white; margin: 10px 0; }
+        .player-label { font-size: 0.65rem; color: #8899aa; }
+        .timer-card { background: linear-gradient(145deg, #1e2f3c, #0f1a22); border-radius: 30px; padding: 15px 25px; text-align: center; min-width: 140px; }
+        .timer-label { font-size: 0.6rem; color: #FFD700; text-transform: uppercase; }
+        .timer-value { font-size: 2rem; font-weight: bold; font-family: monospace; color: #FFD700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+        .board-section { padding: 30px; background: rgba(0,0,0,0.3); margin: 0 20px; border-radius: 40px; perspective: 1000px; }
+        .row { display: flex; justify-content: center; gap: 15px; margin: 15px 0; flex-wrap: wrap; }
+        .cell {
+            width: 90px; height: 110px;
+            background: linear-gradient(145deg, #f5e6c8, #d4b896);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 15px 20px rgba(0,0,0,0.4), inset 0 1px 3px rgba(255,255,255,0.6);
+            transition: all 0.15s ease;
+            cursor: default;
+        }
+        .cell::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 10%;
+            width: 80%;
+            height: 12px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            filter: blur(5px);
+            z-index: -1;
+        }
+        .cell.playable { cursor: pointer; border: 3px solid #00ff00; box-shadow: 0 0 20px rgba(0,255,0,0.5), 0 15px 20px rgba(0,0,0,0.4); transform: scale(1.02); }
+        .cell.playable:hover { transform: translateY(-8px) scale(1.05); background: linear-gradient(145deg, #fff0d0, #e8c89a); }
+        .cell.sowing { animation: sowPulse 0.2s ease; }
+        @keyframes sowPulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); background: #f0d8a0; } 100% { transform: scale(1); } }
+        .cell.capturing { animation: captureGold 0.3s ease; }
+        @keyframes captureGold { 0% { box-shadow: 0 0 0 0 rgba(255,215,0,0.7); } 50% { box-shadow: 0 0 0 15px rgba(255,215,0,0.3); background: #FFD700; } 100% { box-shadow: 0 0 0 0 rgba(255,215,0,0); } }
+        .cell-number { position: absolute; top: 8px; left: 10px; font-size: 0.6rem; color: #8B6914; font-weight: bold; background: rgba(255,255,255,0.5); padding: 2px 6px; border-radius: 20px; }
+        .cell-seeds { font-size: 1.4rem; font-weight: bold; color: #5a3a1a; margin-bottom: 5px; }
+        .cell-grains { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 80px; padding: 3px; }
+        .grain { width: 10px; height: 10px; background: radial-gradient(circle at 30% 30%, #FFD700, #FFA500); border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,0.3); animation: grainFloat 1s infinite alternate; }
+        @keyframes grainFloat { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+        .status-section { display: flex; justify-content: space-between; gap: 15px; padding: 15px 25px; background: rgba(0,0,0,0.2); margin: 20px; border-radius: 30px; flex-wrap: wrap; }
+        .status-item { flex: 1; text-align: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 20px; }
+        .status-label { font-size: 0.55rem; color: #FFD700; text-transform: uppercase; }
+        .status-value { font-size: 0.85rem; font-weight: bold; color: white; margin-top: 5px; }
+        .turn-badge { background: #FFD700; display: inline-block; padding: 5px 20px; border-radius: 40px; color: #1a1a2a; font-weight: bold; font-size: 0.8rem; }
+        .history-section { margin: 0 20px 20px 20px; background: rgba(0,0,0,0.3); border-radius: 20px; padding: 15px; }
+        .history-title { color: #FFD700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+        .history-list { max-height: 80px; overflow-y: auto; font-size: 0.7rem; color: #ccdddd; }
+        .history-entry { padding: 5px 0; border-bottom: 1px solid rgba(255,215,0,0.2); display: flex; justify-content: space-between; }
+        .history-player { color: #FFD700; font-weight: bold; }
+        .actions-section { display: flex; gap: 12px; padding: 15px 25px 25px 25px; flex-wrap: wrap; }
+        .btn { flex: 1; padding: 12px; background: linear-gradient(135deg, #2a3a44, #1a2a34); border: 1px solid #FFD700; border-radius: 40px; color: white; font-weight: bold; font-size: 0.75rem; cursor: pointer; text-align: center; }
+        .btn:hover { background: linear-gradient(135deg, #3a4a54, #2a3a44); transform: translateY(-2px); }
+        .btn-abandon { border-color: #ff4444; color: #ff8888; }
+        .ready-status { text-align: center; padding: 15px; background: rgba(0,0,0,0.3); margin: 0 20px 20px 20px; border-radius: 30px; }
+        .ready-badge { display: inline-block; padding: 6px 20px; border-radius: 30px; font-weight: bold; margin: 0 8px; font-size: 0.75rem; }
+        .ready-true { background: #00ff00; color: #1a1a2a; box-shadow: 0 0 10px #00ff00; }
+        .ready-false { background: #ff4444; color: white; }
+        .btn-ready { background: linear-gradient(135deg, #FFD700, #FFA500); color: #1a1a2a; padding: 10px 40px; border: none; border-radius: 40px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 0.9rem; }
+        .footer { text-align: center; padding: 15px; background: rgba(0,0,0,0.3); font-size: 0.55rem; color: #8899aa; }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #FFD700; color: #1a1a2a; padding: 12px 30px; border-radius: 50px; font-weight: bold; font-size: 0.8rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1000; }
+        .toast.show { opacity: 1; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: linear-gradient(145deg, #1e2f3c, #0f1a22); border-radius: 40px; padding: 30px; text-align: center; border: 2px solid #FFD700; max-width: 400px; width: 90%; }
+        .history-content { max-width: 500px; max-height: 80vh; overflow-y: auto; }
+        .history-item { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #FFD700; }
+        .history-players { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .history-players span:first-child { color: #FFD700; font-weight: bold; }
+        .history-players span:last-child { color: #FFD700; font-weight: bold; }
+        .history-details { display: flex; justify-content: space-between; font-size: 10px; color: #8899aa; }
+        @media (max-width: 750px) { .cell { width: 60px; height: 75px; } .cell-seeds { font-size: 1rem; } .grain { width: 7px; height: 7px; } .player-score { font-size: 1.5rem; } .timer-value { font-size: 1.2rem; } }
+        @media (max-width: 550px) { .cell { width: 45px; height: 55px; } .cell-seeds { font-size: 0.8rem; } .row { gap: 6px; } .btn { font-size: 0.55rem; padding: 8px; } }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <div class="title">SONGHO BY JAMES</div>
+        <div class="code-box">
+            <div class="code-label">CODE DE PARTIE</div>
+            <div class="code-value" id="codeDisplay">---</div>
+        </div>
+    </div>
+    <div class="players-section">
+        <div class="player-card" id="cardNorth">
+            <div class="player-name" id="nameNorth">NORD</div>
+            <div class="player-score" id="scoreNorth">0</div>
+            <div class="player-label">graines</div>
+        </div>
+        <div class="timer-card">
+            <div class="timer-label">TEMPS</div>
+            <div class="timer-value" id="timer">00:00</div>
+        </div>
+        <div class="player-card" id="cardSouth">
+            <div class="player-name" id="nameSouth">SUD</div>
+            <div class="player-score" id="scoreSouth">0</div>
+            <div class="player-label">votre camp</div>
+        </div>
+    </div>
+    <div class="ready-status" id="readyStatus">
+        <div>
+            <span class="ready-badge" id="northReadyBadge">NORD: EN ATTENTE</span>
+            <span class="ready-badge" id="southReadyBadge">SUD: EN ATTENTE</span>
+        </div>
+        <button class="btn-ready" id="readyBtn">JE SUIS PRET</button>
+    </div>
+    <div class="board-section" id="boardArea" style="display: none;">
+        <div class="row" id="northRow"></div>
+        <div class="row" id="southRow"></div>
+    </div>
+    <div class="status-section">
+        <div class="status-item"><div class="status-label">CONNEXION</div><div class="status-value" id="conn">CONNECTE</div></div>
+        <div class="status-item"><div class="status-label">TOUR</div><div class="turn-badge" id="turnBadge">ATTENTE</div></div>
+        <div class="status-item"><div class="status-label">DERNIER COUP</div><div class="status-value" id="lastMove">-</div></div>
+    </div>
+    <div class="history-section">
+        <div class="history-title">HISTORIQUE DES CAPTURES</div>
+        <div class="history-list" id="historyList">Aucune capture</div>
+    </div>
+    <div class="actions-section">
+        <button class="btn" id="refreshBtn">RAFRAICHIR</button>
+        <button class="btn" id="pauseBtn">PAUSE</button>
+        <button class="btn" id="historyBtn">HISTORIQUE</button>
+        <button class="btn" id="rulesBtn">REGLES</button>
+        <button class="btn btn-abandon" id="abandonBtn">ABANDONNER</button>
+        <button class="btn" id="quitBtn">QUITTER</button>
+    </div>
+    <div class="footer">ASSOUMOU YENE LAURENT KEVIN | 24G2332 | UNIVERSITE DE YAOUNDE 1</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- MODAL FIN DE PARTIE -->
+<div id="endModal" class="modal">
+    <div class="modal-content">
+        <div style="font-size: 50px; margin-bottom: 15px;" id="endTrophy"></div>
+        <h2 id="endTitle" style="color: #FFD700; margin-bottom: 15px;">VICTOIRE</h2>
+        <p id="endMessage" style="color: white; margin-bottom: 20px;"></p>
+        <div style="display: flex; gap: 15px;">
+            <button id="endRestartBtn" style="flex:1; padding: 12px; background: #FFD700; border: none; border-radius: 30px; font-weight: bold; cursor: pointer;">REJOUEUR</button>
+            <button id="endMenuBtn" style="flex:1; padding: 12px; background: #2a3a44; border: 1px solid #FFD700; border-radius: 30px; color: white; cursor: pointer;">MENU</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL HISTORIQUE -->
+<div id="historyModal" class="modal">
+    <div class="modal-content history-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="color: #FFD700;">HISTORIQUE DES MATCHS</h2>
+            <button id="closeHistoryBtn" style="background: #ff4444; border: none; color: white; width: 30px; height: 30px; border-radius: 50%; cursor: pointer;">X</button>
+        </div>
+        <div id="historyListModal" style="color: white;">Chargement...</div>
+        <button id="clearHistoryBtn" style="width: 100%; margin-top: 20px; padding: 12px; background: #ff4444; border: none; border-radius: 30px; color: white; cursor: pointer;">EFFACER L'HISTORIQUE</button>
+    </div>
+</div>
+
+<script>
+const gameCode = localStorage.getItem('songo_code');
+const playerName = localStorage.getItem('songo_name');
+const playerRole = localStorage.getItem('songo_role');
+
+let board = [5,5,5,5,5,5,5,5,5,5,5,5,5,5];
+let scores = [0,0];
+let currentTurn = 1;
+let gameActive = true;
+let isPaused = false;
+let historyCaptures = [];
+let gameStarted = false;
+let northReady = false;
+let southReady = false;
+let timerSeconds = 0;
+let timerInterval = null;
+let animationLock = false;
+
+document.getElementById('codeDisplay').innerText = gameCode || '---';
+if(playerRole === 'creator') document.getElementById('nameNorth').innerText = playerName;
+else document.getElementById('nameSouth').innerText = playerName;
+
+function showToast(msg, isError) {
+    const toast = document.getElementById('toast');
+    toast.innerText = msg;
+    toast.style.background = isError ? '#ff4444' : '#FFD700';
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+function startTimer() {
+    if(timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        if(!isPaused && gameStarted && gameActive && !animationLock) {
+            timerSeconds++;
+            let m = Math.floor(timerSeconds/60), s = timerSeconds%60;
+            document.getElementById('timer').innerText = (m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+        }
+    }, 1000);
+}
+
+function stopTimer() { if(timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+
+async function setReady() {
+    try {
+        const res = await fetch('server/set_ready.php', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({gameCode, playerName})
+        });
+        const data = await res.json();
+        if(data.success) showToast('Vous etes pret ! Attendez l\'adversaire.');
+    } catch(e) { console.error(e); }
+}
+
+async function saveGameToHistory(winner) {
+    const opponent = (playerRole === 'creator') ? document.getElementById('nameSouth').innerText : document.getElementById('nameNorth').innerText;
+    const myScore = (playerRole === 'creator') ? scores[0] : scores[1];
+    const oppScore = (playerRole === 'creator') ? scores[1] : scores[0];
+    const duration = timerSeconds;
+    const mins = Math.floor(duration/60), secs = duration%60;
+    const durationStr = (mins<10?'0'+mins:mins)+':'+(secs<10?'0'+secs:secs);
+    try {
+        await fetch('server/save_history.php', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                player1: (playerRole === 'creator') ? playerName : opponent,
+                player2: (playerRole === 'creator') ? opponent : playerName,
+                score1: (playerRole === 'creator') ? myScore : oppScore,
+                score2: (playerRole === 'creator') ? oppScore : myScore,
+                winner: (winner === 'NORD' && playerRole === 'creator') || (winner === 'SUD' && playerRole === 'joiner') ? playerName : opponent,
+                duration: durationStr,
+                date: new Date().toLocaleString()
+            })
+        });
+    } catch(e) { console.error(e); }
+}
+
+async function loadGameState() {
+    if(!gameCode) return;
+    try {
+        const res = await fetch('server/get_game_state.php?code=' + gameCode + '&t=' + Date.now());
+        const data = await res.json();
+        if(data.success) {
+            if(data.board) board = data.board;
+            if(data.scores) scores = data.scores;
+            if(data.currentTurn !== undefined) currentTurn = data.currentTurn;
+            if(data.gameActive !== undefined) gameActive = data.gameActive;
+            if(data.history) historyCaptures = data.history;
+            if(data.northReady !== undefined) northReady = data.northReady;
+            if(data.southReady !== undefined) southReady = data.southReady;
+            if(data.joiner) {
+                if(playerRole === 'creator') document.getElementById('nameSouth').innerText = data.joiner;
+                else document.getElementById('nameNorth').innerText = data.creator;
+            }
+            document.getElementById('scoreNorth').innerText = scores[0];
+            document.getElementById('scoreSouth').innerText = scores[1];
+            
+            const northBadge = document.getElementById('northReadyBadge');
+            const southBadge = document.getElementById('southReadyBadge');
+            northBadge.innerText = (playerRole === 'creator' ? playerName : (northReady ? 'PRET' : 'EN ATTENTE'));
+            southBadge.innerText = (playerRole === 'joiner' ? playerName : (southReady ? 'PRET' : 'EN ATTENTE'));
+            northBadge.className = 'ready-badge ' + (northReady ? 'ready-true' : 'ready-false');
+            southBadge.className = 'ready-badge ' + (southReady ? 'ready-true' : 'ready-false');
+            
+            if(!gameStarted && northReady && southReady) {
+                gameStarted = true;
+                document.getElementById('boardArea').style.display = 'block';
+                document.getElementById('readyStatus').style.display = 'none';
+                startTimer();
+                showToast('Les 2 joueurs sont prets ! La partie commence.');
+            }
+            if(gameStarted && !gameActive) {
+                stopTimer();
+                const winner = (scores[0] > scores[1]) ? 'NORD' : (scores[1] > scores[0]) ? 'SUD' : 'NUL';
+                await saveGameToHistory(winner);
+                const myWin = (winner === 'NORD' && playerRole === 'creator') || (winner === 'SUD' && playerRole === 'joiner');
+                const myScore = (playerRole === 'creator') ? scores[0] : scores[1];
+                const oppScore = (playerRole === 'creator') ? scores[1] : scores[0];
+                document.getElementById('endTrophy').innerHTML = myWin ? '' : '';
+                document.getElementById('endTitle').innerHTML = myWin ? 'VICTOIRE !' : 'DEFAITE';
+                document.getElementById('endTitle').style.color = myWin ? '#FFD700' : '#ff8888';
+                document.getElementById('endMessage').innerHTML = myWin ? `Victoire ! ${myScore} - ${oppScore}` : `Defaite ${myScore} - ${oppScore}. Rejouez !`;
+                document.getElementById('endModal').style.display = 'flex';
+            }
+            
+            const myTurn = (playerRole === 'creator' && currentTurn === 0) || (playerRole !== 'creator' && currentTurn === 1);
+            const turnBadge = document.getElementById('turnBadge');
+            if(gameStarted && gameActive && myTurn && !isPaused && !animationLock) {
+                turnBadge.innerText = 'VOTRE TOUR'; turnBadge.style.background = '#00ff00'; turnBadge.style.color = '#1a1a2a';
+            } else if(gameStarted && gameActive) {
+                turnBadge.innerText = 'TOUR ADVERSAIRE'; turnBadge.style.background = '#FFD700'; turnBadge.style.color = '#1a1a2a';
+            }
+            
+            const northCard = document.getElementById('cardNorth');
+            const southCard = document.getElementById('cardSouth');
+            northCard.classList.remove('active'); southCard.classList.remove('active');
+            if(currentTurn === 0) northCard.classList.add('active');
+            else southCard.classList.add('active');
+            
+            if(gameStarted) renderBoard();
+            renderHistory();
+            if(data.lastMove) document.getElementById('lastMove').innerText = data.lastMove.player + ' case ' + (data.lastMove.pit+1);
+        }
+    } catch(e) { console.error(e); document.getElementById('conn').innerText = 'DECONNECTE'; }
+}
+
+function renderBoard() {
+    const northRow = document.getElementById('northRow');
+    const southRow = document.getElementById('southRow');
+    northRow.innerHTML = ''; southRow.innerHTML = '';
+    for(let i=0;i<7;i++) northRow.appendChild(createCell(i, board[i]||0, 0, i+1));
+    for(let i=7;i<14;i++) southRow.appendChild(createCell(i, board[i]||0, 1, i-6));
+}
+
+function createCell(index, seeds, owner, cellNum) {
+    const div = document.createElement('div');
+    div.className = 'cell';
+    div.setAttribute('data-index', index);
+    const myTurn = (playerRole === 'creator' && currentTurn === 0) || (playerRole !== 'creator' && currentTurn === 1);
+    const isPlayable = gameStarted && gameActive && myTurn && !isPaused && !animationLock && owner === currentTurn && seeds > 0;
+    if(isPlayable) {
+        div.classList.add('playable');
+        div.onclick = () => playMove(index);
+    }
+    let grainsHtml = '';
+    for(let g=0; g<Math.min(seeds,15); g++) grainsHtml += '<div class="grain"></div>';
+    div.innerHTML = `<div class="cell-number">${cellNum}</div><div class="cell-seeds">${seeds}</div><div class="cell-grains">${grainsHtml}</div>`;
+    return div;
+}
+
+function animateCell(index, className) {
+    const cell = document.querySelector(`.cell[data-index="${index}"]`);
+    if(cell) { cell.classList.add(className); setTimeout(() => cell.classList.remove(className), 300); }
+}
+
+function renderHistory() {
+    const hd = document.getElementById('historyList');
+    if(!historyCaptures || historyCaptures.length === 0) { hd.innerHTML = 'Aucune capture'; return; }
+    hd.innerHTML = historyCaptures.map(h => `<div class="history-entry"><span class="history-player">${h.player}</span><span>capture ${h.seeds} graine(s)</span><span>case ${h.pits}</span></div>`).join('');
+}
+
+async function playMove(pit) {
+    if(!gameStarted) { showToast('La partie n\'a pas encore commence', true); return; }
+    if(isPaused) { showToast('Jeu en pause', true); return; }
+    if(animationLock) { showToast('Animation en cours', true); return; }
+    animationLock = true;
+    try {
+        const res = await fetch('server/make_move.php', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({gameCode, playerName, pitIndex: pit})
+        });
+        const data = await res.json();
+        if(data.success) {
+            const seeds = board[pit];
+            let pos = pit;
+            for(let i=0; i<seeds; i++) { pos = (pos+1)%14; animateCell(pos, 'sowing'); await sleep(80); }
+            if(data.captured > 0) { animateCell(pos, 'capturing'); showToast('Capture de ' + data.captured + ' graine(s) !'); }
+            loadGameState();
+        } else { showToast(data.error || 'Coup invalide', true); }
+    } catch(e) { showToast('Erreur reseau', true); }
+    animationLock = false;
+}
+
+async function showHistory() {
+    try {
+        const res = await fetch('server/get_history.php');
+        const history = await res.json();
+        const container = document.getElementById('historyListModal');
+        if(!history || history.length === 0) { container.innerHTML = '<div style="text-align:center;padding:20px;">Aucun match joue</div>'; }
+        else {
+            container.innerHTML = history.map(m => `
+                <div class="history-item">
+                    <div class="history-players"><span>${m.player1}</span><span>${m.player2}</span></div>
+                    <div class="history-players" style="justify-content:center; gap:20px;"><span>${m.score1}</span><span style="color:#FFD700;">-</span><span>${m.score2}</span></div>
+                    <div class="history-details"><span>Vainqueur: ${m.winner}</span><span>Temps: ${m.duration}</span><span>${m.date}</span></div>
+                </div>
+            `).join('');
+        }
+        document.getElementById('historyModal').style.display = 'flex';
+    } catch(e) { document.getElementById('historyListModal').innerHTML = 'Erreur chargement'; }
+}
+
+document.getElementById('readyBtn').onclick = setReady;
+document.getElementById('refreshBtn').onclick = () => loadGameState();
+document.getElementById('pauseBtn').onclick = () => {
+    if(!gameStarted) { showToast('La partie n\'a pas encore commence', true); return; }
+    isPaused = !isPaused; document.getElementById('pauseBtn').innerText = isPaused ? 'REPRENDRE' : 'PAUSE';
+    showToast(isPaused ? 'Pause' : 'Reprise');
+};
+document.getElementById('historyBtn').onclick = showHistory;
+document.getElementById('closeHistoryBtn').onclick = () => document.getElementById('historyModal').style.display = 'none';
+document.getElementById('clearHistoryBtn').onclick = async () => {
+    if(confirm('Effacer tout l\'historique ?')) { await fetch('server/clear_history.php', {method: 'POST'}); showHistory(); }
+};
+document.getElementById('rulesBtn').onclick = () => alert('REGLES DU SONGHO\n\nDistribution case par case\nCapture si derniere case adverse contient 2-4 graines\nVictoire a 40 graines');
+document.getElementById('abandonBtn').onclick = () => { if(confirm('Abandonner ?')) { stopTimer(); localStorage.clear(); window.location.href='index.html'; } };
+document.getElementById('quitBtn').onclick = () => { if(confirm('Quitter ?')) { localStorage.clear(); window.location.href='index.html'; } };
+document.getElementById('endRestartBtn').onclick = () => { document.getElementById('endModal').style.display = 'none'; window.location.reload(); };
+document.getElementById('endMenuBtn').onclick = () => { document.getElementById('endModal').style.display = 'none'; localStorage.clear(); window.location.href='index.html'; };
+
+loadGameState();
+setInterval(() => { if(!isPaused && !animationLock) loadGameState(); }, 2000);
+</script>
+</body>
+</html>
+

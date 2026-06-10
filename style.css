@@ -1,0 +1,547 @@
+/* ============================================
+   SONGO - VERSION DISTANTE (CYBERPUNK / NEON)
+   Auteur: ASSOUMOU YENE LAURENT KEVIN
+   Matricule: 24G2332
+   Universite de Yaounde 1
+   ============================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 20% 30%, #0a0a0f, #000000);
+    font-family: 'Courier New', 'Fira Code', 'Consolas', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    position: relative;
+}
+
+/* Effet de grille en arrière-plan */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ==================== TERMINAL PRINCIPAL ==================== */
+
+.terminal {
+    background: #0c0c0c;
+    border: 2px solid #00ff41;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 0 30px rgba(0, 255, 65, 0.15), inset 0 0 20px rgba(0, 255, 65, 0.03);
+    max-width: 750px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+}
+
+/* En-tête du terminal */
+.terminal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #00ff41;
+}
+
+.terminal-title {
+    color: #00ff41;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.terminal-title::before {
+    content: '>';
+    margin-right: 5px;
+    color: #ff00ff;
+}
+
+.game-code {
+    background: rgba(0, 255, 65, 0.1);
+    padding: 4px 10px;
+    border-radius: 4px;
+    color: #00ff41;
+    font-size: 0.7rem;
+    font-family: monospace;
+    letter-spacing: 1px;
+}
+
+/* ==================== PANNEAU DES SCORES ==================== */
+
+.scores-panel {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 15px;
+}
+
+.score-block {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #00ff41;
+    padding: 10px;
+    text-align: center;
+    transition: all 0.2s;
+}
+
+.score-block.active-turn {
+    border-color: #ff00ff;
+    box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
+    background: rgba(255, 0, 255, 0.05);
+}
+
+.score-label {
+    color: #00ff41;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.score-value {
+    color: #00ff41;
+    font-size: 1.8rem;
+    font-weight: bold;
+    font-family: monospace;
+}
+
+.score-sub {
+    color: #555;
+    font-size: 0.55rem;
+}
+
+/* ==================== PLATEAU DE JEU ==================== */
+
+.board {
+    margin: 20px 0;
+}
+
+.board-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+/* Cases */
+.cell {
+    width: 70px;
+    height: 70px;
+    background: #1a1a1a;
+    border: 2px solid #00ff41;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    transition: all 0.1s ease;
+    position: relative;
+}
+
+/* Numéro de case */
+.cell-number {
+    color: #555;
+    font-size: 0.55rem;
+    position: absolute;
+    top: 4px;
+    left: 6px;
+}
+
+/* Nombre de graines */
+.cell-seeds {
+    color: #00ff41;
+    font-size: 1.5rem;
+    font-weight: bold;
+    font-family: monospace;
+}
+
+/* Mini graines décoratives */
+.cell-grains {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 2px;
+    max-width: 90%;
+}
+
+.grain-dot {
+    width: 4px;
+    height: 4px;
+    background: radial-gradient(circle, #ffd700, #ff8c00);
+    border-radius: 50%;
+}
+
+/* Case jouable */
+.cell.playable {
+    cursor: pointer;
+    border-color: #00ff00;
+    box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+}
+
+.cell.playable:hover {
+    background: rgba(0, 255, 65, 0.1);
+    transform: scale(1.02);
+}
+
+/* Animation de capture */
+.cell.captured {
+    animation: captureFlash 0.3s ease;
+}
+
+@keyframes captureFlash {
+    0% { background: #1a1a1a; border-color: #00ff41; }
+    50% { background: rgba(255, 0, 255, 0.3); border-color: #ff00ff; }
+    100% { background: #1a1a1a; border-color: #00ff41; }
+}
+
+/* Animation de semis */
+.cell.sowing {
+    animation: sowPulse 0.2s ease;
+}
+
+@keyframes sowPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); background: rgba(0, 255, 65, 0.2); }
+    100% { transform: scale(1); }
+}
+
+/* ==================== ZONE D'ÉTAT ==================== */
+
+.status-area {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 15px 0;
+    padding: 10px;
+    background: rgba(0, 255, 65, 0.03);
+    border: 1px solid rgba(0, 255, 65, 0.2);
+}
+
+.status-label {
+    color: #888;
+    font-size: 0.55rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.status-value {
+    color: #ff00ff;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+.turn-badge {
+    padding: 5px 12px;
+    background: rgba(0, 255, 65, 0.1);
+    border-radius: 4px;
+    color: #00ff41;
+    font-size: 0.7rem;
+    font-weight: bold;
+}
+
+/* Animation clignotement pour le tour */
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.blinking {
+    animation: blink 1s infinite;
+}
+
+/* ==================== HISTORIQUE DES CAPTURES ==================== */
+
+.history-area {
+    margin: 15px 0;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px dashed rgba(0, 255, 65, 0.3);
+    max-height: 80px;
+    overflow-y: auto;
+}
+
+.history-title {
+    color: #888;
+    font-size: 0.55rem;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.history-title::before {
+    content: '>';
+    margin-right: 5px;
+    color: #00ff41;
+}
+
+.history-entry {
+    color: #00ff41;
+    font-size: 0.65rem;
+    padding: 4px 0;
+    border-bottom: 1px dotted rgba(0, 255, 65, 0.2);
+    font-family: monospace;
+}
+
+.history-empty {
+    color: #444;
+    font-size: 0.6rem;
+    padding: 4px 0;
+    font-style: italic;
+}
+
+/* Scrollbar personnalisée */
+.history-area::-webkit-scrollbar {
+    width: 4px;
+}
+
+.history-area::-webkit-scrollbar-track {
+    background: #1a1a1a;
+}
+
+.history-area::-webkit-scrollbar-thumb {
+    background: #00ff41;
+    border-radius: 2px;
+}
+
+/* ==================== BOUTONS ==================== */
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.btn {
+    flex: 1;
+    padding: 8px;
+    background: rgba(0, 255, 65, 0.05);
+    border: 1px solid #00ff41;
+    border-radius: 4px;
+    color: #00ff41;
+    font-family: 'Courier New', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s ease;
+}
+
+.btn:hover {
+    background: rgba(0, 255, 65, 0.15);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 255, 65, 0.2);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.btn-abandon {
+    border-color: #ff4444;
+    color: #ff4444;
+}
+
+.btn-abandon:hover {
+    background: rgba(255, 68, 68, 0.15);
+    box-shadow: 0 2px 8px rgba(255, 68, 68, 0.2);
+}
+
+.btn-pause {
+    border-color: #ffaa00;
+    color: #ffaa00;
+}
+
+.btn-pause:hover {
+    background: rgba(255, 170, 0, 0.15);
+}
+
+/* ==================== PIED DE PAGE ==================== */
+
+.footer {
+    text-align: center;
+    margin-top: 15px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(0, 255, 65, 0.2);
+    font-size: 0.5rem;
+    color: #444;
+    letter-spacing: 1px;
+}
+
+/* ==================== TOAST NOTIFICATION ==================== */
+
+.toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #000000;
+    border: 1px solid #00ff41;
+    padding: 8px 20px;
+    border-radius: 4px;
+    color: #00ff41;
+    font-size: 0.7rem;
+    font-family: monospace;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    z-index: 1000;
+    white-space: nowrap;
+    box-shadow: 0 0 15px rgba(0, 255, 65, 0.2);
+}
+
+.toast.show {
+    opacity: 1;
+}
+
+/* ==================== MODALE (fin de partie) ==================== */
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 1001;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.open {
+    display: flex;
+}
+
+.modal-content {
+    background: #0c0c0c;
+    border: 2px solid #00ff41;
+    border-radius: 12px;
+    padding: 25px;
+    text-align: center;
+    max-width: 350px;
+    width: 90%;
+    box-shadow: 0 0 40px rgba(0, 255, 65, 0.2);
+}
+
+.modal-content h2 {
+    color: #00ff41;
+    font-size: 1.2rem;
+    margin-bottom: 15px;
+    font-family: monospace;
+}
+
+.modal-content p {
+    color: #888;
+    font-size: 0.8rem;
+    margin-bottom: 20px;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-buttons .btn {
+    margin: 0;
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media (max-width: 600px) {
+    .terminal {
+        padding: 12px;
+    }
+    
+    .cell {
+        width: 45px;
+        height: 45px;
+    }
+    
+    .cell-seeds {
+        font-size: 1rem;
+    }
+    
+    .cell-number {
+        font-size: 0.45rem;
+        top: 2px;
+        left: 3px;
+    }
+    
+    .score-value {
+        font-size: 1.2rem;
+    }
+    
+    .scores-panel {
+        gap: 8px;
+    }
+    
+    .score-block {
+        padding: 5px;
+    }
+    
+    .actions {
+        flex-wrap: wrap;
+    }
+    
+    .btn {
+        font-size: 0.55rem;
+        padding: 6px;
+    }
+    
+    .status-value {
+        font-size: 0.65rem;
+    }
+    
+    .turn-badge {
+        font-size: 0.6rem;
+        padding: 3px 8px;
+    }
+    
+    .toast {
+        white-space: normal;
+        text-align: center;
+        max-width: 90%;
+        font-size: 0.6rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .board-row {
+        gap: 4px;
+    }
+    
+    .cell {
+        width: 38px;
+        height: 38px;
+    }
+    
+    .cell-seeds {
+        font-size: 0.85rem;
+    }
+    
+    .status-area {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+    }
+}
